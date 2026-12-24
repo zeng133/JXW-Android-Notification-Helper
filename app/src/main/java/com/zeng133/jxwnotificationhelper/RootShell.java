@@ -3,7 +3,6 @@ package com.zeng133.jxwnotificationhelper;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.TimeUnit;
 
 final class RootShell {
 
@@ -35,21 +34,36 @@ final class RootShell {
                     .redirectErrorStream(true)
                     .start();
 
-            boolean finished = process.waitFor(15, TimeUnit.SECONDS);
+            // Poll exitValue instead of Process.waitFor(timeout), which is not
+            // available on every Android release supported by this app (API 21+).
+            long deadline = System.currentTimeMillis() + 15000L;
+            int exitCode = -1;
+            boolean finished = false;
+            while (System.currentTimeMillis() < deadline) {
+                try {
+                    exitCode = process.exitValue();
+                    finished = true;
+                    break;
+                } catch (IllegalThreadStateException stillRunning) {
+                    Thread.sleep(100L);
+                }
+            }
+
             if (!finished) {
-                process.destroyForcibly();
-                return new Result(false, -1, "Root 命令超时（15 秒）。请检查 Magisk 授权弹窗或 su 管理器。");
+                process.destroy();
+                return new Result(false, -1,
+                        "Root 命令超时（15 秒）。请检查 Magisk 授权弹窗或 su 管理器。");
             }
 
             String output = readFully(process.getInputStream());
-            int exitCode = process.exitValue();
             if (exitCode != 0) {
                 return new Result(false, exitCode, output + "\nRoot 命令退出码：" + exitCode);
             }
             return new Result(true, exitCode, output);
         } catch (Exception e) {
-            if (process != null) process.destroyForcibly();
-            return new Result(false, -1, "无法调用 su：" + e.getClass().getSimpleName() + ": " + e.getMessage());
+            if (process != null) process.destroy();
+            return new Result(false, -1,
+                    "无法调用 su：" + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
