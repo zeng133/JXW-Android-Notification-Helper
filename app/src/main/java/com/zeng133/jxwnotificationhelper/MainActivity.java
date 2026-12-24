@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private static final String CHANNEL_HIGH = "jxw_test_high";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private TextView sendStatus;
     private TextView listenerStatus;
     private TextView callbackStatus;
     private TextView rootOutput;
@@ -80,6 +81,9 @@ public class MainActivity extends Activity {
         content.addView(section("一、通知发送测试"));
         addButton(content, "发送普通通知", v -> postTestNotification(false));
         addButton(content, "发送高重要性通知", v -> postTestNotification(true));
+        sendStatus = text("尚未执行发送测试。", 13, Color.rgb(42, 52, 66), false);
+        sendStatus.setTextIsSelectable(true);
+        content.addView(panel(sendStatus));
 
         content.addView(section("二、通知监听"));
         listenerStatus = text("", 14, Color.rgb(42, 52, 66), false);
@@ -219,17 +223,39 @@ public class MainActivity extends Activity {
             builder.setPriority(high ? Notification.PRIORITY_MAX : Notification.PRIORITY_DEFAULT);
         }
 
-        builder.setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("通知诊断测试")
-                .setContentText(label + " · ID " + id)
-                .setStyle(new Notification.BigTextStyle().bigText(
-                        "这是一条由通知诊断助手发送的测试通知。类型：" + label + "，通知 ID：" + id))
-                .setContentIntent(pendingIntent)
-                .setAutoCancel(true)
-                .setWhen(System.currentTimeMillis());
+        try {
+            builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle("通知诊断测试")
+                    .setContentText(label + " · ID " + id)
+                    .setStyle(new Notification.BigTextStyle().bigText(
+                            "这是一条由通知诊断助手发送的测试通知。类型：" + label + "，通知 ID：" + id))
+                    .setContentIntent(pendingIntent)
+                    .setAutoCancel(true)
+                    .setWhen(System.currentTimeMillis());
 
-        manager.notify(id, builder.build());
-        Toast.makeText(this, "已调用 NotificationManager.notify()：" + label, Toast.LENGTH_SHORT).show();
+            Notification notification = builder.build();
+            int channelImportance = Build.VERSION.SDK_INT >= 26
+                    && manager.getNotificationChannel(channelId) != null
+                    ? manager.getNotificationChannel(channelId).getImportance() : -1;
+            boolean appNotificationsEnabled = manager.areNotificationsEnabled();
+            manager.notify(id, notification);
+
+            String report = "notify() 调用：已正常返回（未抛异常）"
+                    + "\n测试类型：" + label
+                    + "\n通知 ID：" + id
+                    + "\n渠道：" + channelId
+                    + "\n渠道 importance：" + channelImportance
+                    + "\n应用通知开关：" + appNotificationsEnabled
+                    + "\nsmallIcon：" + notification.getSmallIcon();
+            sendStatus.setText(report);
+            Toast.makeText(this, "notify() 已正常返回：" + label, Toast.LENGTH_SHORT).show();
+        } catch (RuntimeException e) {
+            String report = "notify() 发送异常"
+                    + "\n异常类型：" + e.getClass().getName()
+                    + "\n异常信息：" + String.valueOf(e.getMessage());
+            sendStatus.setText(report);
+            Toast.makeText(this, "通知发送异常：" + e.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void openListenerSettings() {
