@@ -31,7 +31,11 @@ public class DiagnosticNotificationListener extends NotificationListenerService 
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         int count = prefs.getInt("callback_count", 0) + 1;
-        prefs.edit()
+        SharedPreferences.Editor editor = prefs.edit();
+        if ("jxw_test_quota".equals(channelId) && sbn.getId() >= 51000 && sbn.getId() <= 51050) {
+            editor.putInt("quota_test_callback_count", prefs.getInt("quota_test_callback_count", 0) + 1);
+        }
+        editor
                 .putInt("callback_count", count)
                 .putString("last_package", sbn.getPackageName())
                 .putString("last_channel", channelId)
