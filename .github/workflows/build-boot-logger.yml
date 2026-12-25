@@ -1,0 +1,34 @@
+name: Build JXW Boot Logger
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "boot-logger/**"
+      - ".github/workflows/build-boot-logger.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build flashable ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd boot-logger
+          test -f module.prop
+          test -f META-INF/com/google/android/update-binary
+          test -f META-INF/com/google/android/updater-script
+          chmod 0755 post-fs-data.sh service.sh bootlog-daemon.sh uninstall.sh
+          chmod 0755 META-INF/com/google/android/update-binary
+          zip -r ../JXW-Boot-Logger-1.0.0.zip module.prop post-fs-data.sh service.sh bootlog-daemon.sh uninstall.sh META-INF
+          unzip -l ../JXW-Boot-Logger-1.0.0.zip
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JXW-Boot-Logger-1.0.0
+          path: JXW-Boot-Logger-1.0.0.zip
+          if-no-files-found: error
+          retention-days: 30
