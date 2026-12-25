@@ -308,6 +308,13 @@ public class MainActivity extends Activity {
             try {
                 // Only this application's previously posted notifications are removed.
                 manager.cancelAll();
+                // Give the system worker time to process cancellation before measuring the quota boundary.
+                try {
+                    Thread.sleep(1000L);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("测试线程被中断", interrupted);
+                }
                 for (int i = 0; i < QUOTA_TEST_COUNT; i++) {
                     int id = QUOTA_TEST_FIRST_ID + i;
                     Notification.Builder builder;
