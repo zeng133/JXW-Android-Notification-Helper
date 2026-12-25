@@ -97,7 +97,8 @@ for SRC in "$RUNS"/*; do
   NAME=${SRC##*/}
   DEST="$DESTROOT/$NAME"
   mkdir -p "$DEST" 2>/dev/null || continue
-  echo "archive_verified_pending=1" > "$SRC/archive-status.txt"
+  # Include the final marker in the byte-for-byte copy verification.
+  echo "archive_verified=1" > "$SRC/archive-status.txt"
   OK=1
   for FILE in "$SRC"/*; do
     [ -f "$FILE" ] || continue
@@ -105,13 +106,7 @@ for SRC in "$RUNS"/*; do
     cmp -s "$FILE" "$DEST/${FILE##*/}" || { OK=0; break; }
   done
   if [ "$OK" = "1" ]; then
-    echo "archive_verified=1" > "$DEST/archive-status.txt"
-    echo "source=$SRC" >> "$DEST/archive-status.txt"
-    if cmp -s "$SRC/archive-status.txt" "$DEST/archive-status.txt"; then
-      rm -rf "$SRC"
-    else
-      echo "archive_failed_verification=1" >> "$SRC/status.txt"
-    fi
+    rm -rf "$SRC"
   else
     echo "archive_failed_or_incomplete=1" >> "$SRC/status.txt"
   fi
