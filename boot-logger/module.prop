@@ -1,0 +1,6 @@
+id=jxw_boot_logger
+name=JXW Boot Logger
+version=1.0.0
+versionCode=100
+author=zeng133
+description=Capture early Android boot logs under /data and archive them to /sdcard/BootLogs after successful boot.
