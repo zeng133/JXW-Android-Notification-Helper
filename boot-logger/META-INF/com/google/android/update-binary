@@ -1,0 +1,41 @@
+#!/sbin/sh
+OUTFD="$2"
+ZIPFILE="$3"
+
+ui_print() {
+  if [ -n "$OUTFD" ]; then
+    echo "ui_print $1" > "/proc/self/fd/$OUTFD"
+    echo "ui_print" > "/proc/self/fd/$OUTFD"
+  fi
+  echo "$1"
+}
+abort_install() { ui_print "ERROR: $1"; exit 1; }
+
+ui_print "JXW Boot Logger 1.0.0"
+ui_print "Installing as a Magisk module..."
+mount /data >/dev/null 2>&1
+[ -d /data/adb ] || abort_install "Cannot access /data/adb. Decrypt/mount /data first."
+
+DEST=/data/adb/modules_update/jxw_boot_logger
+mkdir -p "$DEST" || abort_install "Cannot create module staging directory."
+
+BB=""
+for CANDIDATE in /data/adb/magisk/busybox /data/adb/magisk/busybox/busybox /sbin/.magisk/busybox/busybox; do
+  if [ -x "$CANDIDATE" ]; then BB="$CANDIDATE"; break; fi
+done
+
+if [ -n "$BB" ]; then
+  "$BB" unzip -o "$ZIPFILE" -x 'META-INF/*' -d "$DEST" >/dev/null 2>&1 || abort_install "Extraction failed."
+elif command -v unzip >/dev/null 2>&1; then
+  unzip -o "$ZIPFILE" -x 'META-INF/*' -d "$DEST" >/dev/null 2>&1 || abort_install "Extraction failed."
+else
+  abort_install "No unzip utility found in recovery."
+fi
+
+[ -f "$DEST/module.prop" ] || abort_install "module.prop missing after extraction."
+chmod 0755 "$DEST/post-fs-data.sh" "$DEST/service.sh" "$DEST/bootlog-daemon.sh" "$DEST/uninstall.sh" 2>/dev/null
+chmod 0644 "$DEST/module.prop"
+touch "$DEST/update"
+ui_print "Module staged at /data/adb/modules_update/jxw_boot_logger"
+ui_print "Reboot to activate. Logs already in /data are preserved."
+exit 0
