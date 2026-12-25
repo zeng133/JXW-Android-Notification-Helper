@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private TextView callbackStatus;
     private TextView rootOutput;
     private int notificationId = 1000;
+    private boolean quotaBatchRunning = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -280,6 +281,10 @@ public class MainActivity extends Activity {
     }
 
     private void sendQuotaBatchTest() {
+        if (quotaBatchRunning) {
+            Toast.makeText(this, "51 条测试正在执行，请稍候。", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestNotificationPermissionIfNeeded();
@@ -293,6 +298,7 @@ public class MainActivity extends Activity {
             return;
         }
 
+        quotaBatchRunning = true;
         final android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         prefs.edit().putInt("quota_test_callback_count", 0).apply();
         sendStatus.setText("正在准备 51 条通知测试……");
@@ -339,6 +345,7 @@ public class MainActivity extends Activity {
                         + "\\n通知渠道： " + CHANNEL_QUOTA
                         + "\\n说明：notify() 正常返回不等于系统已显示；以监听器 POSTED 数量及通知栏实际结果共同判断。";
                 if (error != null) report += "\\n发送中断：" + error;
+                quotaBatchRunning = false;
                 sendStatus.setText(report);
                 updateListenerStatus();
                 Toast.makeText(this, "51 条测试执行完毕，收到回调 " + callbacks + " 条", Toast.LENGTH_LONG).show();
