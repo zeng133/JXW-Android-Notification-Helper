@@ -5,6 +5,7 @@ A small, privacy-conscious notification diagnostic app for Android devices, init
 ## First version
 
 - Send normal- and high-importance test notifications.
+- Run a one-shot 51-notification quota test: clears only this app's previous notifications, then posts 51 unique notification IDs (51000–51050) and reports listener POSTED callbacks for this batch.
 - Check whether this app's NotificationListenerService permission is enabled.
 - Record notification-listener callbacks (package, channel, notification ID and time; no message text is collected).
 - Run an on-demand, read-only Root diagnostic through `su -c`.
@@ -39,6 +40,10 @@ app/build/outputs/apk/debug/app-debug.apk
 ```
 
 GitHub Actions builds the Debug APK on every push and pull request and publishes it as a workflow artifact.
+
+## 51-notification quota test
+
+Open **通知诊断助手** and tap **一次性发送 51 条通知（配额测试）**. Confirm the prompt to run one batch. The app cancels only its own existing notifications, posts 51 notifications on a dedicated channel with unique IDs, and counts matching `NotificationListenerService` POSTED callbacks. It does not repeat automatically, cancel other apps' notifications, or change system settings. A successful `notify()` call is not proof that the system accepted or displayed the notification; compare the callback count with the notification shade and system-side diagnostics.
 
 ## Diagnostic notes
 
