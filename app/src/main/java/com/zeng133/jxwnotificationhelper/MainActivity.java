@@ -338,13 +338,13 @@ public class MainActivity extends Activity {
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 int callbacks = prefs.getInt("quota_test_callback_count", 0);
                 String report = "51 条配额测试已执行"
-                        + "\\n计划发送：51 条"
-                        + "\\nnotify() 正常返回： " + returned + " 条"
-                        + "\\n通知监听器收到本批 POSTED： " + callbacks + " 条"
-                        + "\\n通知 ID 范围：51000–51050"
-                        + "\\n通知渠道： " + CHANNEL_QUOTA
-                        + "\\n说明：notify() 正常返回不等于系统已显示；以监听器 POSTED 数量及通知栏实际结果共同判断。";
-                if (error != null) report += "\\n发送中断：" + error;
+                        + "\n计划发送：51 条"
+                        + "\nnotify() 正常返回： " + returned + " 条"
+                        + "\n通知监听器收到本批 POSTED： " + callbacks + " 条"
+                        + "\n通知 ID 范围：51000–51050"
+                        + "\n通知渠道： " + CHANNEL_QUOTA
+                        + "\n说明：notify() 正常返回不等于系统已显示；以监听器 POSTED 数量及通知栏实际结果共同判断。";
+                if (error != null) report += "\n发送中断：" + error;
                 quotaBatchRunning = false;
                 sendStatus.setText(report);
                 updateListenerStatus();
